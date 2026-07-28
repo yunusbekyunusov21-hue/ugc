@@ -1,0 +1,130 @@
+-- Rayfield Library Yuklash
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+   Name = "NatHub",
+   LoadingTitle = "NatHub",
+   LoadingSubtitle = "NatHub Engine Loaded",
+   ConfigurationSaving = { Enabled = false },
+   Discord = { Enabled = false },
+   KeySystem = false
+})
+
+-- Xizmatlar (Services)
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local VirtualUser = game:GetService("VirtualUser")
+local Workspace = game:GetService("Workspace")
+
+local LocalPlayer = Players.LocalPlayer
+
+-- Anti-AFK (Fondagi avtomatik himoya)
+LocalPlayer.Idled:Connect(function()
+    VirtualUser:CaptureController()
+    VirtualUser:ClickButton2(Vector2.new())
+end)
+
+-- Global O'zgaruvchilar
+_G.AutoClick = false
+_G.ClickMultiplier = 15
+_G.MagnetBoosts = false
+
+-- RemoteEvent'larni keshga olish
+local cachedRemotes = {}
+local function updateRemotes()
+    cachedRemotes = {}
+    for _, v in pairs(ReplicatedStorage:GetDescendants()) do
+        if v:IsA("RemoteEvent") and (v.Name:lower():find("click") or v.Name:lower():find("tap") or v.Name:lower():find("add") or v.Name:lower():find("time")) then
+            table.insert(cachedRemotes, v)
+        end
+    end
+end
+
+-- Strictly Filtered Magnet Sikli (Faqat Boost'lar)
+task.spawn(function()
+    while task.wait(0.1) do
+        if _G.MagnetBoosts then
+            local character = LocalPlayer.Character
+            if character and character:FindFirstChild("HumanoidRootPart") then
+                local hrp = character.HumanoidRootPart
+                
+                for _, obj in pairs(Workspace:GetDescendants()) do
+                    if obj:IsA("BasePart") or obj:IsA("Model") then
+                        local name = obj.Name:lower()
+                        
+                        -- FAQAT NOMIDA "BOOST" BO'LGAN VA "BOMB" BO'LMAGAN OBYEKTLARNIGINA TORTADI
+                        if name:find("boost") and not name:find("bomb") then
+                            if obj:IsA("BasePart") then
+                                obj.CFrame = hrp.CFrame
+                            elseif obj:IsA("Model") and obj.PrimaryPart then
+                                obj.PrimaryPart.CFrame = hrp.CFrame
+                            elseif obj:IsA("Model") then
+                                local part = obj:FindFirstChildWhichIsA("BasePart")
+                                if part then
+                                    part.CFrame = hrp.CFrame
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+end)
+
+-- Main Tab
+local MainTab = Window:CreateTab("Main", 4483345998)
+
+-- ==================== STRICT MAGNET SECTION ====================
+MainTab:CreateSection("Magnet Boost Farm")
+
+MainTab:CreateToggle({
+   Name = "Magnet Boosts",
+   CurrentValue = false,
+   Flag = "MagnetToggle",
+   Callback = function(Value)
+       _G.MagnetBoosts = Value
+   end,
+})
+
+-- ==================== AUTO CLICKER SECTION ====================
+MainTab:CreateSection("Ultra Fast Auto Clicker")
+
+MainTab:CreateToggle({
+   Name = "Super Fast Auto Click",
+   CurrentValue = false,
+   Flag = "UltraClickToggle",
+   Callback = function(Value)
+       _G.AutoClick = Value
+       if Value then
+           updateRemotes()
+           task.spawn(function()
+               while _G.AutoClick do
+                   for i = 1, _G.ClickMultiplier do
+                       for _, remote in ipairs(cachedRemotes) do
+                           remote:FireServer()
+                       end
+                       VirtualUser:Button1Down(Vector2.new(0, 0))
+                       VirtualUser:Button1Up(Vector2.new(0, 0))
+                   end
+                   task.wait()
+               end
+           end)
+       end
+   end,
+})
+
+MainTab:CreateSlider({
+   Name = "Click Speed Multiplier",
+   Range = {1, 50},
+   Increment = 1,
+   Suffix = "x Clicks",
+   CurrentValue = 15,
+   Flag = "ClickMultiplierSlider",
+   Callback = function(Value)
+       _G.ClickMultiplier = Value
+   end,
+})
+
+MainTab:CreateSection("Protection Status")
+MainTab:CreateLabel("🛡️ Anti-AFK Status: Active (Auto)")
